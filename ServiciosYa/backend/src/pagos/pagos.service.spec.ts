@@ -4,7 +4,10 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { calcularMontos, PagosService } from './pagos.service';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { RecargarDto } from './dto/recargar.dto';
+import { calcularMontos, PagosService, SALDO_MAXIMO } from './pagos.service';
 
 // Pago simulado al confirmar el término: el cliente paga con saldo o por
 // transferencia y el trabajador recibe el monto menos la comisión del 5 %.
@@ -149,5 +152,45 @@ describe('Pagos simulados', () => {
       s.pagos.pagarYCompletar('cliente', 'trabajo', 'TRANSFERENCIA'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(s.pagoCreate).not.toHaveBeenCalled();
+  });
+});
+
+// Recarga simulada: suma montos fijos al saldo propio, con un tope de $1.000.000.
+describe('Recarga simulada de saldo', () => {
+  function servicioRecarga(count: number) {
+    const updateMany = jest.fn().mockResolvedValue({ count });
+    const prisma = {
+      usuario: {
+        updateMany,
+        findUnique: jest.fn().mockResolvedValue({ saldo: 170000 }),
+      },
+    } as unknown as PrismaService;
+    return { pagos: new PagosService(prisma), updateMany };
+  }
+
+  it('suma el monto al saldo del usuario autenticado respetando el tope', async () => {
+    const s = servicioRecarga(1);
+    const r = await s.pagos.recargarSaldo('cliente', 20000);
+    expect(s.updateMany).toHaveBeenCalledWith({
+      where: { id: 'cliente', saldo: { lte: SALDO_MAXIMO - 20000 } },
+      data: { saldo: { increment: 20000 } },
+    });
+    expect(r).toMatchObject({ amount: 20000, balance: 170000 });
+  });
+
+  it('rechaza la recarga si superaría el saldo máximo', async () => {
+    const s = servicioRecarga(0);
+    await expect(
+      s.pagos.recargarSaldo('cliente', 50000),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('solo acepta los montos fijos de recarga', async () => {
+    const ok = plainToInstance(RecargarDto, { monto: 50000 });
+    const mal = plainToInstance(RecargarDto, { monto: 999999 });
+    const texto = plainToInstance(RecargarDto, { monto: '20000' });
+    expect(await validate(ok)).toHaveLength(0);
+    expect(await validate(mal)).not.toHaveLength(0);
+    expect(await validate(texto)).not.toHaveLength(0);
   });
 });

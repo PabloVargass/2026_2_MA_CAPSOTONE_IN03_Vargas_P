@@ -11,6 +11,7 @@ import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PagarDto } from './dto/pagar.dto';
+import { RecargarDto } from './dto/recargar.dto';
 import { PagosService } from './pagos.service';
 
 type AuthenticatedRequest = Request & { user: { sub: string } };
@@ -28,6 +29,12 @@ export class PagosController {
     @Body() dto: PagarDto,
   ) {
     return this.pagos.pagarYCompletar(request.user.sub, id, dto.metodo);
+  }
+
+  // Recarga simulada del saldo del usuario autenticado (nunca de otro usuario).
+  @Post('recarga')
+  recargar(@Req() request: AuthenticatedRequest, @Body() dto: RecargarDto) {
+    return this.pagos.recargarSaldo(request.user.sub, dto.monto);
   }
 
   @Get('billetera')

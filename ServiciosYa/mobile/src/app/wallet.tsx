@@ -7,6 +7,7 @@ import type { AppColors } from '@/constants/app-theme';
 import { useAppPreferences, useThemedStyles } from '@/context/app-preferences';
 import { authenticatedApi } from '@/services/authenticated-api';
 import { clp } from '@/components/payment-modal';
+import { TopUpModal } from '@/components/top-up-modal';
 
 type Movement = { id: string; jobTitle: string; counterpart: string; method: 'SALDO' | 'TRANSFERENCIA'; amount: number; commission?: number; workerAmount?: number; createdAt: string };
 type Wallet = { balance: number; received: Movement[]; paid: Movement[] };
@@ -19,6 +20,7 @@ export default function WalletScreen() {
   const [data, setData] = useState<Wallet | null>(null);
   const [error, setError] = useState('');
   const [toast, setToast] = useState<Movement | null>(null);
+  const [topUp, setTopUp] = useState(false);
   const known = useRef<Set<string> | null>(null);
   const balanceAnim = useRef(new Animated.Value(0)).current;
   const [shownBalance, setShownBalance] = useState(0);
@@ -73,6 +75,10 @@ export default function WalletScreen() {
         <Text style={styles.balanceLabel}>{t('Saldo ServiciosYa')}</Text>
         {data ? <Text style={styles.balance}>{clp(shownBalance)}</Text> : <ActivityIndicator color={colors.accent} />}
         <Text style={styles.live}>● {t('Se actualiza en tiempo real')}</Text>
+        <TouchableOpacity style={styles.topUp} onPress={() => setTopUp(true)} accessibilityRole="button">
+          <Ionicons name="add-circle-outline" size={20} color={colors.onPrimary} />
+          <Text style={styles.topUpText}>{t('Recargar saldo')}</Text>
+        </TouchableOpacity>
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
 
@@ -99,6 +105,8 @@ export default function WalletScreen() {
       <Text style={styles.footer}>{t('Demostración: los pagos son simulados y no mueven dinero real.')}</Text>
     </ScrollView>
 
+    {topUp && <TopUpModal onClose={() => setTopUp(false)} onDone={() => { setTopUp(false); load(); }} />}
+
     {toast && <Animated.View pointerEvents="none" style={[styles.toast, { opacity: toastAnim, transform: [{ translateY: toastAnim.interpolate({ inputRange: [0, 1], outputRange: [-80, 0] }) }, { scale: toastAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}>
       <Ionicons name="cash-outline" size={28} color={colors.onColor} />
       <View style={styles.itemInfo}>
@@ -121,6 +129,8 @@ const createStyles = (c: AppColors) => StyleSheet.create({
   balanceLabel: { color: c.muted, fontSize: 15, fontWeight: '600' },
   balance: { color: c.text, fontSize: 40, fontWeight: '800', marginVertical: 8 },
   live: { color: c.successText, fontSize: 12, fontWeight: '600' },
+  topUp: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.accent, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 18, marginTop: 14 },
+  topUpText: { color: c.onPrimary, fontSize: 15, fontWeight: '800' },
   error: { color: c.dangerText, textAlign: 'center', marginBottom: 12 },
   section: { color: c.text, fontSize: 18, fontWeight: '800', marginTop: 8, marginBottom: 12 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.border, padding: 14, marginBottom: 10 },

@@ -50,7 +50,8 @@ services:
     plan: free
     region: ohio
     rootDir: ServiciosYa/web-admin
-    buildCommand: npm ci && npm run build
+    # --include=dev: next build necesita TypeScript aunque NODE_ENV sea production.
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npx next start -p $PORT
     envVars:
       - key: NODE_VERSION

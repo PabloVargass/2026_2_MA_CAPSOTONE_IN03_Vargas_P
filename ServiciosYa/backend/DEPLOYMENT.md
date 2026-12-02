@@ -44,7 +44,7 @@ su aplicación en el destino antes de ejecutar `prisma migrate deploy`.
 | API | Render, plan Free, Blueprint `render.yaml` en la raíz de 2026_2_MA_CAPSOTONE_IN03_Vargas_P | Se duerme tras ~15 min sin uso; la primera petición tarda ~30-60 s |
 | Base de datos | Neon, rama principal | Ya existía |
 | Correo | Brevo gratis, SMTP puerto 2525 | Render Free bloquea 25, 465 y 587, por eso no sirve Gmail |
-| Panel | Vercel Hobby, carpeta `web-admin` | Variable `API_BASE_URL` = URL HTTPS de Render |
+| Panel | Render, plan Free, servicio `serviciosya-admin` del mismo Blueprint (https://serviciosya-admin.onrender.com) | Variable `API_BASE_URL` = URL HTTPS de la API en Render; se duerme igual que la API |
 | App | APK Android instalado directamente | `EXPO_PUBLIC_API_URL` = URL HTTPS de Render |
 
 Pasos:
@@ -59,8 +59,8 @@ Pasos:
 4. Aplicar las migraciones pendientes en la base principal (autorizado por Pablo
    el 2026-11-04; solo agregan tablas, columnas y restricciones):
    `npx prisma migrate deploy` desde `backend`.
-5. Vercel: importar el repositorio con Root Directory `ServiciosYa/web-admin` y definir
-   `API_BASE_URL`.
+5. Panel: se crea solo al sincronizar el Blueprint (servicio `serviciosya-admin`, carpeta
+   `ServiciosYa/web-admin`, `API_BASE_URL` ya definida en `render.yaml`).
 6. APK: con la URL de Render en `mobile/.env.production.local`, compilar el
    release (ver `mobile/README.md`) e instalarlo en el teléfono.
 7. Probar en la nube: registro con correo, login, publicar, postular, chat,
@@ -68,7 +68,7 @@ Pasos:
 
 ## Limitaciones conocidas
 
-- Todos los logins del panel llegan a la API desde los servidores de Vercel, por
+- Todos los logins del panel llegan a la API desde los servidores de Render, por
   lo que comparten el límite de intentos por IP.
 - El APK se firma con la clave de depuración del proyecto: sirve para instalarlo
   directamente, no para publicar en Google Play.

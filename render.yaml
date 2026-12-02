@@ -1,4 +1,4 @@
-# Blueprint de Render para la API de ServiciosYa (plan gratuito).
+# Blueprint de Render para la API y el panel de administración de ServiciosYa (plan gratuito).
 # Los valores marcados con sync: false se escriben en el panel de Render al crear
 # el servicio; nunca se guardan en el repositorio. Ver backend/DEPLOYMENT.md.
 services:
@@ -42,3 +42,20 @@ services:
       # por lo que no necesita CORS. Completar solo si un navegador llama directo.
       - key: CORS_ORIGINS
         sync: false
+
+  # Panel de administración (Next.js). Llama a la API desde su servidor, no desde el navegador.
+  - type: web
+    name: serviciosya-admin
+    runtime: node
+    plan: free
+    region: ohio
+    rootDir: ServiciosYa/web-admin
+    buildCommand: npm ci && npm run build
+    startCommand: npx next start -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: API_BASE_URL
+        value: https://serviciosya-api.onrender.com
